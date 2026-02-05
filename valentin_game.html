@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Valentin</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      height: 100vh;
+      font-family: Helvetica, "Helvetica Neue", Arial, sans-serif;
+      background: #ffffff;
+      color: #000000;
+      overflow: hidden;
+    }
+
+    .wrap {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 56px;
+    }
+
+    .card {
+      width: min(760px, 100%);
+    }
+
+    h1 {
+      font-size: 40px;
+      font-weight: 400;
+      line-height: 1.15;
+      margin: 0 0 56px 0;
+      letter-spacing: -0.01em;
+    }
+
+    h2 {
+      font-size: 32px;
+      font-weight: 400;
+      line-height: 1.15;
+      margin: 0 0 28px 0;
+      letter-spacing: -0.01em;
+    }
+
+    .buttons { position: relative; }
+
+    button {
+      font-family: inherit;
+      font-size: 18px;
+      padding: 12px 22px;
+      border: 1px solid #000;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    #yes { margin-right: 14px; }
+
+    /* Nein must never disappear: fixed to viewport */
+    #no {
+      position: fixed;
+      left: 60%;
+      top: 50%;
+    }
+
+    .hidden { display: none !important; }
+
+    pre {
+      margin: 0;
+      padding: 20px 24px;
+      border: 1px solid #000;
+      display: inline-block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 18px;
+      line-height: 1.25;
+      white-space: pre;
+      background: #fff;
+    }
+
+    /* GAME UI */
+    #game {
+      position: relative;
+      width: min(760px, 100%);
+      height: min(560px, 70vh);
+      border: 1px solid #000;
+      background: #fff;
+      overflow: hidden;
+    }
+
+    #hud {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 18px 0 14px 0;
+      font-size: 14px;
+      opacity: 0.85;
+    }
+
+    #list {
+      font-size: 14px;
+      line-height: 1.45;
+      margin-top: 8px;
+      opacity: 0.85;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border: 1px solid #000;
+      margin: 0 6px 6px 0;
+      font-size: 13px;
+    }
+
+    .pill.done {
+      background: #000;
+      color: #fff;
+    }
+
+    #cat {
+      position: absolute;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      user-select: none;
+      pointer-events: none;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 22px;
+      line-height: 1.05;
+      white-space: pre;
+    }
+
+    .drop {
+      position: absolute;
+      top: -40px;
+      user-select: none;
+      pointer-events: none;
+      font-family: Helvetica, "Helvetica Neue", Arial, sans-serif;
+      font-size: 14px;
+      padding: 4px 8px;
+      border: 1px solid #000;
+      background: #fff;
+      white-space: nowrap;
+    }
+
+    .row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+
+    .row button { padding: 12px 18px; }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="card">
+
+      <!-- SCREEN 1 -->
+      <section id="screen-question">
+        <h1>Willst du mein Valentin sein, Cyril?</h1>
+        <div class="buttons">
+          <button id="yes">Ja</button>
+          <button id="no">Nein</button>
+        </div>
+      </section>
+
+      <!-- SCREEN 2 -->
+      <section id="screen-yes" class="hidden">
+        <h2>Wooow!! So cool! Ich liebe dich bini.</h2>
+        <pre>
+ /\_/\    /\_/\
+( ^.^ )  ( ^.^ )
+( (")(") (")(")
+      \  /
+       \/
+      (  )
+       ""
+        </pre>
+
+        <div class="row">
+          <button id="cookBtn">das Valentinstagsessen zubereiten</button>
+        </div>
+      </section>
+
+      <!-- GAME SCREEN -->
+      <section id="screen-game" class="hidden">
+        <h2>Fange die Zutaten für Pasta</h2>
+
+        <div id="hud">
+          <div id="progressText">0 / 8 gesammelt</div>
+          <div id="statusText">Bewege die Maus im Feld</div>
+        </div>
+
+        <div id="game" aria-label="Pasta game area">
+          <div id="cat"> /\_/\ 
+( o.o )
+ > ^ <</div>
+        </div>
+
+        <div id="list"></div>
+
+        <div class="row">
+          <button id="restartBtn">nochmal</button>
+          <button id="backBtn">zurück</button>
+        </div>
+      </section>
+
+      <!-- FINAL SCREEN -->
+      <section id="screen-final" class="hidden">
+        <h2>Bon appétit, bini.</h2>
+
+        <pre>
+      .-=-=-=-=-=-=-=-=-=-=-=-.
+      |        (  )  (  )     |
+      |         ||    ||      |
+      |      ___||____||___   |
+      |     /   _  __  _   \  |
+      |    /___/ \/  \/ \___\ |
+      |      ||   ____   ||   |
+      |      ||  /____\  ||   |
+      |      ||   ||||   ||   |
+      |      ||   ||||   ||   |
+      |  /\_/\             /\_/\ 
+      | ( ^.^ )  farfalle ( ^.^ )|
+      | (  (")(")  ceci  (")(") )|
+      '--------------------------'
+        </pre>
+
+        <div class="row">
+          <button id="musikBtn">musik</button>
+          <button id="againBtn">nochmal spielen</button>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <script>
+    // ---------- NAV / SCREENS ----------
+    const sQuestion = document.getElementById("screen-question");
+    const sYes = document.getElementById("screen-yes");
+    const sGame = document.getElementById("screen-game");
+    const sFinal = document.getElementById("screen-final");
+
+    const yesBtn = document.getElementById("yes");
+    const noBtn = document.getElementById("no");
+    const cookBtn = document.getElementById("cookBtn");
+    const musikBtn = document.getElementById("musikBtn");
+    const againBtn = document.getElementById("againBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const backBtn = document.getElementById("backBtn");
+
+    function show(screen) {
+      [sQuestion, sYes, sGame, sFinal].forEach(el => el.classList.add("hidden"));
+      screen.classList.remove("hidden");
+    }
+
+    // ---------- NEIN BUTTON (fixed points, stays visible) ----------
+    const points = [
+      { x: 0.65, y: 0.25 },
+      { x: 0.15, y: 0.30 },
+      { x: 0.72, y: 0.56 },
+      { x: 0.25, y: 0.62 },
+      { x: 0.50, y: 0.40 }
+    ];
+    let idx = 0;
+
+    function moveNein() {
+      const p = points[idx % points.length];
+      idx++;
+
+      const w = noBtn.offsetWidth;
+      const h = noBtn.offsetHeight;
+      const pad = 12;
+
+      let left = window.innerWidth * p.x;
+      let top = window.innerHeight * p.y;
+
+      left = Math.min(Math.max(pad, left), window.innerWidth - w - pad);
+      top  = Math.min(Math.max(pad, top),  window.innerHeight - h - pad);
+
+      noBtn.style.left = left + "px";
+      noBtn.style.top  = top + "px";
+    }
+
+    noBtn.addEventListener("mouseover", moveNein);
+    noBtn.addEventListener("touchstart", (e) => { e.preventDefault(); moveNein(); }, { passive: false });
+    window.addEventListener("load", moveNein);
+    window.addEventListener("resize", moveNein);
+
+    // ---------- GAME ----------
+    const gameEl = document.getElementById("game");
+    const catEl = document.getElementById("cat");
+    const progressText = document.getElementById("progressText");
+    const statusText = document.getElementById("statusText");
+    const listEl = document.getElementById("list");
+
+    const ingredients = [
+      "ceci",
+      "farfalle",
+      "calamata olives",
+      "crispy chili oil",
+      "grano padano parmigano",
+      "cherrie tomato",
+      "apple",
+      "muesli"
+    ];
+
+    let collected = new Set();
+    let running = false;
+    let spawnTimer = null;
+    let animId = null;
+    let drops = [];
+
+    function renderList() {
+      listEl.innerHTML = ingredients
+        .map(name => {
+          const done = collected.has(name);
+          return `<span class="pill ${done ? "done" : ""}">${done ? "✓ " : ""}${escapeHtml(name)}</span>`;
+        })
+        .join("");
+    }
+
+    function updateProgress() {
+      progressText.textContent = `${collected.size} / ${ingredients.length} gesammelt`;
+      renderList();
+    }
+
+    function resetGame() {
+      drops.forEach(d => d.el.remove());
+      drops = [];
+      collected = new Set();
+      updateProgress();
+      statusText.textContent = "Bewege die Maus im Feld";
+
+      const rect = gameEl.getBoundingClientRect();
+      setCatX(rect.width / 2);
+
+      stopLoop();
+      startLoop();
+    }
+
+    function startLoop() {
+      running = true;
+
+      spawnTimer = setInterval(() => {
+        spawnDrop();
+      }, 650);
+
+      const step = () => {
+        if (!running) return;
+
+        const rect = gameEl.getBoundingClientRect();
+        const catRect = catEl.getBoundingClientRect();
+
+        drops.forEach(d => {
+          d.y += d.vy;
+          d.el.style.transform = `translate(${d.x}px, ${d.y}px)`;
+
+          const dropRect = d.el.getBoundingClientRect();
+          const overlap =
+            dropRect.left < catRect.right &&
+            dropRect.right > catRect.left &&
+            dropRect.top < catRect.bottom &&
+            dropRect.bottom > catRect.top;
+
+          if (overlap) {
+            collected.add(d.name);
+            updateProgress();
+            d.hit = true;
+          }
+
+          if (d.hit || dropRect.top > rect.bottom + 60) {
+            d.dead = true;
+          }
+        });
+
+        drops = drops.filter(d => {
+          if (d.dead) d.el.remove();
+          return !d.dead;
+        });
+
+        if (collected.size === ingredients.length) {
+          finishGame();
+          return;
+        }
+
+        animId = requestAnimationFrame(step);
+      };
+
+      animId = requestAnimationFrame(step);
+    }
+
+    function stopLoop() {
+      running = false;
+      if (spawnTimer) clearInterval(spawnTimer);
+      spawnTimer = null;
+      if (animId) cancelAnimationFrame(animId);
+      animId = null;
+    }
+
+    function finishGame() {
+      stopLoop();
+      show(sFinal);
+    }
+
+    function spawnDrop() {
+      const remaining = ingredients.filter(x => !collected.has(x));
+      const pool = remaining.length ? remaining : ingredients;
+      const name = pool[Math.floor(Math.random() * pool.length)];
+
+      const el = document.createElement("div");
+      el.className = "drop";
+      el.textContent = name;
+
+      gameEl.appendChild(el);
+
+      const rect = gameEl.getBoundingClientRect();
+      const elRect = el.getBoundingClientRect();
+
+      const pad = 10;
+      const maxX = Math.max(pad, rect.width - elRect.width - pad);
+      const x = Math.random() * maxX;
+      const y = -40;
+
+      const drop = {
+        name,
+        el,
+        x,
+        y,
+        vy: 2.2 + Math.random() * 1.6,
+        hit: false,
+        dead: false
+      };
+
+      el.style.transform = `translate(${x}px, ${y}px)`;
+      drops.push(drop);
+    }
+
+    function setCatX(x) {
+      const rect = gameEl.getBoundingClientRect();
+      const catW = catEl.offsetWidth;
+      const pad = 8;
+      const clamped = Math.min(Math.max(pad, x - catW / 2), rect.width - catW - pad);
+      catEl.style.left = (clamped + catW / 2) + "px";
+      catEl.style.transform = "translateX(-50%)";
+    }
+
+    gameEl.addEventListener("mousemove", (e) => {
+      if (!running) return;
+      const rect = gameEl.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      setCatX(x);
+    });
+
+    gameEl.addEventListener("touchmove", (e) => {
+      if (!running) return;
+      const t = e.touches[0];
+      const rect = gameEl.getBoundingClientRect();
+      const x = t.clientX - rect.left;
+      setCatX(x);
+    }, { passive: true });
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    // ---------- BUTTON ACTIONS ----------
+    yesBtn.addEventListener("click", () => {
+      show(sYes);
+    });
+
+    cookBtn.addEventListener("click", () => {
+      show(sGame);
+      resetGame();
+    });
+
+    restartBtn.addEventListener("click", () => {
+      resetGame();
+    });
+
+    backBtn.addEventListener("click", () => {
+      stopLoop();
+      show(sYes);
+    });
+
+    musikBtn.addEventListener("click", () => {
+      window.open("https://www.youtube.com/watch?v=x0XKGzqF35U", "_blank", "noopener,noreferrer");
+    });
+
+    againBtn.addEventListener("click", () => {
+      show(sGame);
+      resetGame();
+    });
+
+    renderList();
+  </script>
+</body>
+</html>
